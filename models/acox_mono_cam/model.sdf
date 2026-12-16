@@ -1,17 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sdf version='1.9'>
   <!--
-  Acox quad (4" A4-measured frame), built from real-flight ULog comparison.
-  Frame: motor centres 264 mm front-back x 317 mm left-right (412 mm diagonal).
-  Mass 3.0 kg (assumed; 8S2P 8000 mAh pack). Props Gemfan Cinelifter 1070 3-blade
-  (D=0.254 m, CT~0.14, CP~0.09), motors BrotherHobby Avenger 700KV.
-  motorConstant = CT*rho*D^4/(4*pi^2) = 1.77e-5 -> hover omega ~645 rad/s
-    (predicted hover power ~490 W, real logs show 440-460 W).
-  momentConstant = CP*D/(2*pi*CT) = 0.026.
-  Throttle->omega map (SIM_GZ_EC_MIN/MAX = 380/1250 in airframe 4050) gives
-    hover thrust ~0.30 and full-throttle T/W ~3.7, as measured on the light Acox.
-  Drag targets real-flight fit a_body = -0.21 * v:
-    rotorDragCoefficient 2.0e-4 (linear, ~0.17 1/s at hover rpm) + quadratic body drag.
+  Acox: 264 x 317 mm motor spacing, 3.1 kg, Gemfan 1070 3-blade props,
+  BrotherHobby Avenger 700KV motors, 8S2P.
+  Calibrated with Acox field logs: hover throttle (SIM_GZ_EC_MIN/MAX in airframe 4051),
+  rotorDragCoefficient and body drag. motorConstant and max thrust are estimated.
 -->
   <model name='acox_mono_cam'>
     <!-- Zeroed (was "0 0 .24"): with the landing gear removed, base_link is
@@ -23,7 +16,7 @@
     <static>false</static>
     <link name="base_link">
       <inertial>
-        <mass>2.936</mass>
+        <mass>3.036</mass>
         <inertia>
           <ixx>0.015</ixx>
           <ixy>0</ixy>
@@ -610,9 +603,7 @@
       <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
       <motorType>velocity</motorType>
     </plugin>
-    <!-- Quadratic body drag, F = coef*|v|*v per body axis (coef = -0.5*rho*CdA).
-         x/y: CdA ~0.02 m^2 (frame + battery side-on). z: CdA ~0.06 m^2 (flat top,
-         battery, arms). Tune xUabsU/yVabsV/zWabsW against new sim logs. -->
+    <!-- Quadratic body drag, F = coef*|v|*v per body axis. Calibrated with field logs. -->
     <plugin filename="gz-sim-hydrodynamics-system" name="gz::sim::systems::Hydrodynamics">
       <link_name>base_link</link_name>
       <disable_added_mass>true</disable_added_mass>
@@ -620,10 +611,8 @@
       <yVabsV>-0.012</yVabsV>
       <zWabsW>-0.036</zWabsW>
     </plugin>
-    <!-- Axial thrust loss with advance ratio J = V_axial/(n*D) (climb, fast tilted flight):
-         T = k_F*w^2 * (1 - (J/j0)^unload_exp). Plugin source: PX4 src/modules/simulation/gz_plugins/prop_unloading.
-         j0=0.75 from the 1070 prop geometry (p/D=0.7), unload_exp=1.9 as in the STING model.
-         NOT calibrated yet: refit j0/unload_exp with a real level full-throttle punch test. -->
+    <!-- Thrust loss with axial inflow (climb, fast tilted flight): T = k_F*w^2 * (1 - (J/j0)^unload_exp),
+         J = V_axial/(n*D). Not calibrated yet (j0 estimated from the prop pitch). -->
     <plugin filename="PropUnloading" name="prop_unloading::PropUnloading">
     <rotor>
       <link_name>rotor_0</link_name>
